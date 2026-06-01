@@ -1,39 +1,35 @@
-cmake_minimum_required(VERSION 2.6)
+# Library-only CMake for embedding the ByteTrack C++ tracker.
+#
+# Replaces upstream's demo executable (which globbed src/*.cpp — including
+# the bytetrack.cpp sample main — and linked TensorRT/CUDA). This target
+# builds ONLY the tracker sources and exposes the public headers, so a
+# parent project can embed it directly:
+#
+#     add_subdirectory(path/to/deploy/TensorRT/cpp bytetrack)
+#     target_link_libraries(my_lib PUBLIC bytetrack)
+#
+# Dependencies: OpenCV (cv::Rect/Scalar in the tracker) and Eigen3 (the
+# Kalman filter). No TensorRT/CUDA — those belong to the demo, not the lib.
 
-project(bytetrack)
+cmake_minimum_required(VERSION 3.16)
+project(bytetrack CXX)
 
-add_definitions(-std=c++11)
+find_package(OpenCV REQUIRED)
+find_package(Eigen3 REQUIRED NO_MODULE)
 
-option(CUDA_USE_STATIC_CUDA_RUNTIME OFF)
-set(CMAKE_CXX_STANDARD 11)
-set(CMAKE_BUILD_TYPE Debug)
+add_library(bytetrack STATIC
+    src/BYTETracker.cpp
+    src/STrack.cpp
+    src/kalmanFilter.cpp
+    src/lapjv.cpp
+    src/utils.cpp
+)
 
-find_package(CUDA REQUIRED)
+target_include_directories(bytetrack PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+    ${OpenCV_INCLUDE_DIRS}
+)
 
-include_directories(${PROJECT_SOURCE_DIR}/include)
-include_directories(/usr/local/include/eigen3)
-link_directories(${PROJECT_SOURCE_DIR}/include)
-# include and link dirs of cuda and tensorrt, you need adapt them if yours are different
-# cuda
-include_directories(/usr/local/cuda/include)
-link_directories(/usr/local/cuda/lib64)
-# cudnn
-include_directories(/data/cuda/cuda-10.2/cudnn/v8.0.4/include)
-link_directories(/data/cuda/cuda-10.2/cudnn/v8.0.4/lib64)
-# tensorrt
-include_directories(/opt/tiger/demo/TensorRT-7.2.3.4/include)
-link_directories(/opt/tiger/demo/TensorRT-7.2.3.4/lib)
+target_link_libraries(bytetrack PUBLIC ${OpenCV_LIBS} Eigen3::Eigen)
 
-set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++11 -Wall -Ofast -Wfatal-errors -D_MWAITXINTRIN_H_INCLUDED")
-
-find_package(OpenCV)
-include_directories(${OpenCV_INCLUDE_DIRS})
-
-file(GLOB My_Source_Files ${PROJECT_SOURCE_DIR}/src/*.cpp)
-add_executable(bytetrack ${My_Source_Files})
-target_link_libraries(bytetrack nvinfer)
-target_link_libraries(bytetrack cudart)
-target_link_libraries(bytetrack ${OpenCV_LIBS})
-
-add_definitions(-O2 -pthread)
-
+target_compile_features(bytetrack PUBLIC cxx_std_17)
