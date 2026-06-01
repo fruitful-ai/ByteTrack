@@ -1,6 +1,6 @@
 #include "STrack.h"
 
-STrack::STrack(vector<float> tlwh_, float score)
+STrack::STrack(vector<float> tlwh_, float score, int original_idx)
 {
 	_tlwh.resize(4);
 	_tlwh.assign(tlwh_.begin(), tlwh_.end());
@@ -8,7 +8,7 @@ STrack::STrack(vector<float> tlwh_, float score)
 	is_activated = false;
 	track_id = 0;
 	state = TrackState::New;
-	
+
 	tlwh.resize(4);
 	tlbr.resize(4);
 
@@ -17,6 +17,7 @@ STrack::STrack(vector<float> tlwh_, float score)
 	frame_id = 0;
 	tracklet_len = 0;
 	this->score = score;
+	this->original_idx = original_idx;
 	start_frame = 0;
 }
 
@@ -78,6 +79,7 @@ void STrack::re_activate(STrack &new_track, int frame_id, bool new_id)
 	this->is_activated = true;
 	this->frame_id = frame_id;
 	this->score = new_track.score;
+	this->original_idx = new_track.original_idx;
 	if (new_id)
 		this->track_id = next_id();
 }
@@ -105,6 +107,7 @@ void STrack::update(STrack &new_track, int frame_id)
 	this->is_activated = true;
 
 	this->score = new_track.score;
+	this->original_idx = new_track.original_idx;
 }
 
 void STrack::static_tlwh()

@@ -11,7 +11,7 @@ enum TrackState { New = 0, Tracked, Lost, Removed };
 class STrack
 {
 public:
-	STrack(vector<float> tlwh_, float score);
+	STrack(vector<float> tlwh_, float score, int original_idx = -1);
 	~STrack();
 
 	vector<float> static tlbr_to_tlwh(vector<float> &tlbr);
@@ -44,6 +44,9 @@ public:
 	KAL_MEAN mean;
 	KAL_COVA covariance;
 	float score;
+	// [vendoring patch] index into the input `objects` vector that
+	// produced (or last updated) this track. -1 if never set.
+	int original_idx = -1;
 
 private:
 	byte_kalman::KalmanFilter kalman_filter;

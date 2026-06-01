@@ -7,12 +7,19 @@ struct Object
     cv::Rect_<float> rect;
     int label;
     float prob;
+    // [vendoring patch] propagated through STrack so the wrapper can map
+    // output tracks back to input detections without IoU matching.
+    int original_idx = -1;
 };
 
 class BYTETracker
 {
 public:
-	BYTETracker(int frame_rate = 30, int track_buffer = 30);
+	// [vendoring patch] threshold parameters exposed in constructor
+	// (defaults match the upstream hard-coded values).
+	BYTETracker(int frame_rate = 30, int track_buffer = 30,
+	            float track_thresh = 0.5f, float high_thresh = 0.6f,
+	            float match_thresh = 0.8f);
 	~BYTETracker();
 
 	vector<STrack> update(const vector<Object>& objects);
